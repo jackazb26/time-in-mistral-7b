@@ -1,0 +1,97 @@
+% ============================================================
+% Section 4: Discussion
+% ============================================================
+
+\section{Discussion}
+\label{sec:discussion}
+
+\subsection{``Now'' as the absence of past and future}
+
+The model has many past poles, many future poles and one weak present
+pole (v1: 130 / 46 / 1; v1.1: 113 / 76 / 1). Present-tense items are
+still read well by the probe, so the model does represent the present;
+it appears to do so mostly by the \emph{absence} of past and future
+signal rather than by a dedicated detector. ``Now'' is the default
+state, and departures from it are what get marked. This also fits the
+weakest probe cell being \CUR{} implicit.
+
+\subsection{A distributed population code}
+
+The time signal is spread over many units (N1), single poles are
+describable but individually causally weak, and populations are
+causally strong, with effect growing in the number of units pushed.
+This is the pattern of a population code, familiar from motor cortex,
+where direction is carried by the summed vote of many broadly tuned
+neurons rather than by any one \citep{georgopoulos1986population}.
+
+The brain analogy goes further. Cortex repurposes territory: in people
+blind from early life, visual cortex is recruited for touch and
+language \citep{sadato1996braille}, and one theory holds that dreaming
+keeps the visual system active at night so neighbouring functions do
+not take it over \citep{eagleman2021defensive}. A model trained on text
+has no protected ``time area''; time is shared out across units that
+also do other work. That suggests steering and editing should target
+directions and populations, not single neurons, and that time-related
+units may be reused for other dimensions --- something the next
+dimensions can test directly.
+
+\subsection{Past is easier to say than future}
+
+Both directions move the model's internal reading, but only the past
+direction reliably changes what it writes, and it does so like a switch:
+below a threshold nothing happens, above it nearly every text turns to
+the past. Pushing toward the past even makes text cleaner than a random
+push of the same size. Future pushes garble about as much as random
+pushes of the same size.
+
+Two readings fit. Past-tense narration is one of the most common modes
+of written text, so a past push may land the model on a well-worn track,
+while future text is rarer and has no such track. Or future meaning in
+English is often carried by present grammar (the futurate present
+below), so a future push may change meaning without changing tense. The
+meaning-rubric judges recover only a few such cases (4 of 12 re-judged
+rows), so the first reading carries more weight. The gentle-steering
+result sharpens it. Pushing only the prompt changes how the passage is
+read but not what follows: the model re-derives each new word's time
+frame at that word's own position, and attention carries content from
+the passage more than its time setting. Pushing only the generated
+tokens moves the probe reading there cleanly, yet blind judges see no
+future meaning. The past direction is a lever on what the model says;
+the future direction, as found by a probe, is mostly a readout of what
+the model has already decided. A future lever, if one exists, may need
+a different direction, for example one fitted to future-tense
+\emph{outputs} rather than to future-labeled inputs.
+
+\subsection{The futurate present}
+
+The second-best future pole tracks present grammar with future meaning
+(``the train leaves at noon''). This is the construction the
+reviewers most often mislabeled in round one. The model has a unit for
+exactly the case the reviewers found hardest, and that unit was also the
+hardest for the blind judge to describe ($0.65$).
+
+\subsection{Limitations}
+
+\begin{itemize}[leftmargin=*]
+  \item \textbf{Small steering sets.} 20 items in the population-steering run and 40 in the gentle-steering run;
+        effects are large but intervals are wide.
+  \item \textbf{One judge family.} All blind text judges so far are
+        Codex sessions; two of them agreed closely ($\kappa = 0.96$), but
+        a judge from another model family would be stronger evidence.
+  \item \textbf{Fluency cost.} Pooled over population-steering conditions, about half of
+        steered and random-pushed continuations are degenerate. The
+        cost is uneven: the best past condition (residual L10, $m = 8$)
+        is degenerate in only 20\% of rows, below the 30\% unsteered
+        rate, while the future conditions that move the text most are
+        degenerate in about 70\%. Pushing only the generated tokens keeps
+        the text clean (Section~\ref{sec:res_gentle}).
+  \item \textbf{Label error bound.} the AI reviewer is both label owner and a
+        reviewer; the independent audits bound the remaining label error
+        at about $\le 2\%$.
+  \item \textbf{Readout hook caveat.} In the population-steering run, under the hook ordering in
+        transformers 5.4, the L10 readout could not see the L10
+        residual-direction conditions; those are read at L16. The gentle-steering run reads
+        at L12 and L16, after every hook.
+  \item \textbf{One model, one dimension.} Mistral-7B nf4 only;
+        temporal register only.
+\end{itemize}

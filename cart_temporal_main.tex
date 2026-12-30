@@ -1,0 +1,91 @@
+% ============================================================
+% Cognitive Cartography, Phase 0: Temporal Register
+% Time in Mistral-7B: reading, locating and steering
+% temporal representation
+% Obscuria AI LLC | Manuel Alexander Rodriguez
+% Started: 2026-11-21
+% ============================================================
+
+\documentclass[11pt,letterpaper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{hyperref}
+\usepackage[expansion=false]{microtype}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\usepackage[numbers,sort&compress]{natbib}
+
+\theoremstyle{definition}
+\newtheorem{definition}{Definition}
+\newtheorem{hypothesis}{Hypothesis}
+
+\newcommand{\HIST}{\textsc{Hist}}
+\newcommand{\CUR}{\textsc{Cur}}
+\newcommand{\PRED}{\textsc{Pred}}
+\newcommand{\tref}{t_{\mathrm{ref}}}
+
+\title{\textbf{Time in Mistral-7B: Reading, Locating\\
+and Steering Temporal Representation}\\[0.5em]
+{\large Cognitive Cartography, Phase 0 --- Temporal Register}}
+
+\author{Manuel Alexander Rodriguez\\
+Obscuria AI\\[0.3em]
+{\small Collaborated with Claude Code}}
+
+\date{Working paper --- December 2026}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+Mistral-7B (4-bit nf4) carries a readable, localized and causally
+steerable representation of when a sentence's main event happens ---
+past, present or future relative to a stated date. We built a 240-item
+temporal anchor set with two independent drafters, blind review by one
+human and one AI reviewer, and a frozen, hashed key. Against that key a linear probe reads the time
+class at $0.938$ $[0.898, 0.977]$ at layer~10, and $0.952$ $[0.918, 0.986]$ on
+the corrected v1.1 key. It reads $0.87$--$0.90$ on sentences with no time
+words, $0.20$--$0.23$ above a bag-of-words baseline, and the signal
+transfers across drafters' writing styles.
+
+At the neuron level, 177 single MLP neuron poles select a time class
+under family-wise and topic controls: 130 past, 46 future and only one
+present. A blind judge given plain-language descriptions of the 15 best
+poles picked the passage each fires on $86.7\%$ of the time (chance
+$50\%$). Steering one neuron at a time does nothing beyond random units.
+Steering the population, or the class direction in the residual stream,
+flips the model's internal time reading on $75$--$100\%$ of items, far
+beyond norm-matched random controls. A blind judge confirms that
+past steering also moves the generated text (75\% versus 6\% for random
+pushes); future steering moves the internal reading but rarely the
+words (8\% versus 3\%).
+
+A further section shows that a direction fitted to the model's own
+future-tense outputs, pushed only at the moments a tense is chosen, does
+move the text to the future on fresh passages under a rule fixed in
+advance. The model does not natively encode a stated date as a
+norm-preserving rotation that grows with temporal distance.
+\end{abstract}
+
+\tableofcontents
+\newpage
+
+\input{cart_temporal_section1_intro}
+\input{cart_temporal_section2_methods}
+\input{cart_temporal_section3_results}
+\input{cart_temporal_section4_discussion}
+\input{cart_temporal_section4b_lever}
+\input{cart_temporal_section5_open_work}
+
+\bibliographystyle{plainnat}
+\bibliography{cart_temporal_references}
+
+\appendix
+\input{cart_temporal_appendix_repro}
+
+\end{document}

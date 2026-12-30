@@ -1,0 +1,34 @@
+% ============================================================
+% Appendix: Reproducibility
+% ============================================================
+
+\section{Reproducibility}
+\label{app:repro}
+
+\subsection*{Anchor set}
+The anchor set is frozen and hashed. Version v1 (2026-11-19) has SHA-256
+prefix \texttt{08f4b91e}; version v1.1 (2026-11-20) has prefix
+\texttt{c8d021b7}. v1 was never edited after freezing; v1.1 adds two
+relabels and four ambiguity tags under one rule written beforehand, and
+both versions are reported throughout. The blind review sheets, the list
+of ambiguous and hard items, and the validator (v1.3) are kept with the
+set.
+
+\subsection*{Model and software}
+Mistral-7B v0.1, loaded in 4-bit nf4 with bitsandbytes through the
+transformers library, on one consumer graphics card. All probes use
+scikit-learn. Generation is greedy and stops at 40 tokens in the first
+steering runs, and at the first sentence end after 25 tokens (maximum
+80) from Section~\ref{sec:lever} on.
+
+\subsection*{Keys held apart}
+For every blind judgment the condition key was stored apart from the
+sheets given to the judge and joined only at scoring time. Rules marked
+as pre-registered were written to a dated file before the run they
+govern.
+
+\subsection*{Code and data}
+The scripts for the probe, the neuron scan, the steering runs and the
+scoring, together with the frozen anchor set and the judged sheets, are
+available from the author on request and will accompany the public
+release of this paper.

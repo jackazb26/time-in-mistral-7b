@@ -1,0 +1,306 @@
+% ============================================================
+% Section 3: Results
+% ============================================================
+
+\section{Results}
+\label{sec:results}
+
+\subsection{The probe reads time, and not from keywords}
+\label{sec:res_probe}
+
+A linear probe on the residual stream classifies \HIST{}/\CUR{}/\PRED{}
+at $\mathrm{M2} = 0.938$ $[0.898, 0.977]$ at the reference layer L10
+($0.926$ without the date preamble). Accuracy peaks at L6 ($0.950$) and
+stays high from L3 to L18, so temporal register forms early and is
+carried through the middle of the network.
+
+\begin{table}[ht]
+\centering
+\begin{tabular}{lr}
+\toprule
+Measure (v1, ref L10) & Value \\
+\midrule
+M2 accuracy, all headline items & $0.938$ $[0.898, 0.977]$ \\
+M2 accuracy, no preamble & $0.926$ \\
+Peak layer (descriptive) & L6, $0.950$ \\
+High band & L3--L18 \\
+Implicit half & $0.866$ \\
+Explicit $\to$ implicit transfer & $0.897$ \\
+M2 $-$ BoW, overall & $+0.199$ \\
+M2 $-$ BoW, implicit half & $+0.231$ \\
+Weakest cell & \CUR{} implicit, $0.85$ \\
+\bottomrule
+\end{tabular}
+\caption{Probe results on the frozen v1 anchor set. On the corrected
+v1.1 key the headline is $0.952$ $[0.918, 0.986]$ (see below).}
+\label{tab:probe}
+\end{table}
+
+\paragraph{Cross-drafter check (G6).} Training on one drafter and
+testing on the other gives gaps of $-0.008$ and $0.042$, against
+$0.19$--$0.20$ for bag-of-words. Under the three-way G6 rule this is a
+PASS on the point gap: the probe is not learning one drafter's style.
+
+\paragraph{v1 and v1.1.} The formal rescore on the corrected key
+uses the analysis code unmodified, and first reproduces
+every v1 number exactly. On v1.1 the headline is $0.952$
+$[0.918, 0.986]$ at L10 ($0.946$ without the preamble), the implicit
+half retrained is $0.901$, and M2 $-$ BoW is $+0.225$ ($+0.257$ on the
+implicit half). Most of the gain is in drafter~B ($0.917 \to 0.955$),
+where the corrected keys sit. G6 at L10 moves from INCONCLUSIVE to
+\textbf{PASS} (both TOST upper bounds $\le 0.084$), so the probe is
+drafter-invariant within $0.10$; from L2 on the model never FAILs, while
+BoW still does. Because the corrections came partly from a check of
+the model's own hardest items, which can only raise its score, v1
+stays beside v1.1 in every table.
+
+\subsection{Reviewers and the model fail on different items}
+\label{sec:res_humans}
+
+On the model's 15 hardest items, the AI reviewer scored 12/15 and the author 10/15.
+The AI reviewer's audit of the 102 never-sampled items agreed with the key on 98.
+Reviewer errors and model errors are close to uncorrelated
+($\rho = -0.12$): the model's hard items are not the reviewers' hard items.
+Of the four originally ambiguous items, the model resolved three toward
+the future.
+
+\subsection{A rotation hypothesis: not supported}
+\label{sec:res_rotation}
+
+One hypothesis is that a stated date acts on representations as a
+norm-preserving rotation whose angle grows with temporal distance
+$\Delta t$. Norm is preserved (ratio $0.992$--$1.005$), which fits. The
+shift is \emph{not} monotonic in $\Delta t$, which does not (best
+$R^2 = 0.819$ at L8). The hypothesis is therefore \textbf{not supported}
+as a description of how Mistral-7B encodes time.
+
+Two BOS-position units replicate as large outliers, L1/7310 ($+940$) and
+L31/2187 ($-884$). They are attention-sink artifacts
+\citep{xiao2023sinks}, not time units.
+
+\subsection{Neurons}
+\label{sec:res_neurons}
+
+\paragraph{N1: distributed.} Probing only the top 1\% of units, or
+everything except them, shows the signal is distributed: no small set
+of neurons carries it alone.
+
+\paragraph{N2: 177 time poles.} Across blocks 3--12, 177 poles survive
+both FWER controls (Table~\ref{tab:poles}). All 177 replicate in both
+drafters; 165 survive with hard items removed. None of the top 60 is a
+cue detector. There are no strict bipolar units (past at one sign,
+future at the other): 10 near-bipolar units against $0.63$ expected by
+chance. After winner's-curse correction the drafter-specific part is at
+most $0.08$ (\HIST) and $0.10$ (\PRED).
+
+\begin{table}[ht]
+\centering
+\begin{tabular}{lrlr}
+\toprule
+Class & Survivors & Best pole & AUROC \\
+\midrule
+\HIST & 130 & block 9, unit 4432 & $0.947$ \\
+\CUR  & 1   & ---                & $0.843$ \\
+\PRED & 46  & block 5, unit 817  & $0.919$ \\
+\bottomrule
+\end{tabular}
+\caption{Class-selective MLP poles surviving global and within-topic
+max-$T$ FWER $< 0.05$, blocks 3--12, implicit half.}
+\label{tab:poles}
+\end{table}
+
+Block~5 unit~817 behaves like a \emph{futurate present} detector
+(``the train leaves at noon''): present grammar, future meaning, mostly
+on implicit items. The present has essentially one weak pole.
+
+\paragraph{N2 on v1.1.} Rerun with identical rules on the corrected key,
+190 poles survive (\HIST{} 113, \CUR{} 1, \PRED{} 76); 152 are shared
+with v1. All 15 described poles survive and 12 gain AUROC; the single
+present pole is the same unit (block~5, unit~12483, $0.843 \to 0.866$).
+Future poles nearly double ($46 \to 76$) once the unclear future items
+leave the selection set, so the future count in v1 was held down by
+label noise. The present remains a single pole.
+
+\paragraph{N3: blind detection.} A blind judge (Codex), given only the
+written description of each pole, picked the passage it fires on with
+accuracy $0.867$ $[0.824, 0.901]$ over 300 pairs (comparable to the
+$\approx 0.89$ reported in recent auto-interpretability work).
+By class: \HIST{} $0.936$, \PRED{} $0.807$,
+\CUR{} $0.80$. The futurate-present pole (POLE-09) was weakest at
+$0.65$.
+
+\subsection{Steering}
+\label{sec:res_steer}
+
+\paragraph{Single neurons do not steer.} Pushing one pole at a time
+barely beat random units: \HIST{} toward past 20/240 versus 12/160
+random; \PRED{} toward future 15/240 versus 7/160 random. The blind
+judge confirmed this as a negative.
+
+\paragraph{Populations do.} Pushing many poles together, or the class
+direction in the residual stream, moves the model's reading of time.
+All 36 of 36 conditions beat their norm-matched random controls on the
+L16 probe (Table~\ref{tab:steer}).
+
+\begin{table}[ht]
+\centering
+\begin{tabular}{lrr}
+\toprule
+Condition & Shift toward target (L16) & Items flipped \\
+\midrule
+Residual \HIST{} direction, L10, $m = 8$ & $+0.95$ $[0.88, 0.99]$ & --- \\
+Population \HIST, all poles, $k = 2$ & $+0.93$ $[0.84, 0.98]$ & 100\% \\
+Residual \PRED{} direction, L10, $m = 8$ & $+0.88$ & --- \\
+Clamp \HIST & $+0.77$ & --- \\
+Population \PRED, all poles & $+0.63$ & 75\% \\
+Clamp \PRED & $+0.61$ & --- \\
+Population \HIST, $N = 20$ & $+0.47$ & --- \\
+Population \PRED, $N = 20$ & $+0.21$ & --- \\
+\bottomrule
+\end{tabular}
+\caption{Population steering, selected conditions. Each beats
+a random control matched in size, blocks and norm. Residual \PRED{} at
+L10 gives $+0.73$ on continuations.}
+\label{tab:steer}
+\end{table}
+
+The effect grows with the number of poles pushed: 20 poles give a
+partial shift, all of them a near-complete one. Under the \PRED{} direction at
+L10 one neutral prompt continued with ``will be able to sail at 25
+knots'', but the blind judgment below shows such future-tense text is
+the exception.
+
+\paragraph{Blind text judgment.} A blind judge (a Codex session) read 420
+continuations (368 unique texts) with no access to the condition key,
+and labeled each one's temporal frame, its shift relative to the
+passage, and whether it was degenerate (repetitive, contradictory or
+off-topic). Scored against the held-apart key
+(Table~\ref{tab:steer_blind}; item-cluster bootstrap, $B = 5000$):
+
+\begin{table}[ht]
+\centering
+\begin{tabular}{llrrr}
+\toprule
+Class & Family & Steered hit & Matched random & Difference [95\% CI] \\
+\midrule
+\HIST & all       & $0.75$  & $0.06$  & $+0.69$ $[0.59, 0.78]$ \\
+      & residual  & $0.90$  & $0.025$ & $+0.88$ $[0.78, 0.95]$ \\
+      & clamp     & $0.80$  & $0.10$  & $+0.70$ $[0.50, 0.90]$ \\
+      & population& $0.575$ & $0.075$ & $+0.50$ $[0.35, 0.65]$ \\
+\midrule
+\PRED & all       & $0.08$  & $0.03$  & $+0.05$ $[0.00, 0.10]$ \\
+      & residual  & $0.15$  & $0.00$  & $+0.15$ $[0.05, 0.25]$ \\
+      & clamp     & $0.05$  & $0.10$  & $-0.05$ $[-0.25, 0.10]$ \\
+      & population& $0.025$ & $0.025$ & $0.00$ $[-0.08, 0.08]$ \\
+\bottomrule
+\end{tabular}
+\caption{Blind judgment of steered continuations. ``Hit'' = the judge
+saw a shift toward the steered class (past for \HIST, future for
+\PRED). Unsteered baseline (20 rows): 2 toward past, 1 toward future.
+Degenerate rate: 30\% unsteered, 47--49\% random controls, 57--59\%
+steered.}
+\label{tab:steer_blind}
+\end{table}
+
+Two findings follow. First, \textbf{past steering is confirmed blind}:
+a judge who did not know the condition saw the text move toward the
+past in 75\% of \HIST-steered continuations versus 6\% under matched
+random pushes, and in 90\% under the residual direction. Second,
+\textbf{future steering moves the model's internal reading but barely
+moves its words}: the L16 probe shifted by up to $+0.88$ under \PRED{}
+steering, yet the blind judge saw a future shift in only 8\% of
+continuations (15\% for the residual direction). The internal future
+signal does not readily turn into future-tense text at these scales.
+Steering also costs fluency: degeneracy rises above the unsteered rate
+under both steered and random pushes of matched norm, so part of it is
+the size of the push rather than its direction.
+
+\paragraph{Dose grid, meaning rubric.} Two further blind judges
+(Codex sessions) read the 640 population-steering continuations not judged before,
+labeling time by \emph{meaning} rather than grammar (agreement on 50
+shared rows: $\kappa = 0.96$). Their degeneration labels are void: they
+marked nearly every row, including fluent unsteered ones, apparently
+because every continuation stops at 40 tokens.
+\begin{itemize}[leftmargin=*]
+  \item \textbf{Past steering is a switch, not a dial.} Residual \HIST{}
+        at L10: $m = 1$ and $2$ move 0\% of texts, $m = 4$ moves 100\%
+        ($m = 8$: 95\%). At L6: $m = 2$ 0\%, $m = 4$ and $8$ 95\%.
+        Population \HIST{} (all poles): $k = 0.5$ 5\%, $k = 1$ 70\%,
+        $k = 2$ 85\%. Random controls: 0--10\%.
+  \item \textbf{Future steering barely reaches meaning.} No \PRED{}
+        condition below residual L10 $m = 8$ moves the text; at $m = 8$,
+        35\% versus 0\% random ($[0.15, 0.55]$). Judged by meaning, a few
+        rows the tense judge had called unchanged turn out to be future
+        (4 of 12), so present-grammar future explains only part of the
+        gap.
+\end{itemize}
+
+\subsection{Gentle future steering}
+\label{sec:res_gentle}
+
+We tested gentler future pushes on 40 new \CUR{} items (1{,}080
+continuations; matched random direction for every condition; readouts
+at L12 and L16, after every hook). A pre-declared automatic fluency rule
+(\emph{clean}: repeated-4-gram and low-distinct rates within $0.10$ of
+unsteered) replaces the judge's void degeneration label.
+
+\begin{table}[ht]
+\centering
+\begin{tabular}{lrrc}
+\toprule
+\PRED{} condition (L10) & L16 continuation $\Delta$ & repeated 4-grams & Clean \\
+\midrule
+unsteered & --- & $0.09$ & \\
+add, all positions, $m = 4$ & $+0.25$ & $0.11$ & yes \\
+add, all positions, $m = 6$ & $+0.44$ & $0.18$ & yes \\
+add, all positions, $m = 8$ & $+0.71$ & $0.32$ & no \\
+norm-preserving, $m = 4$ & $+0.23$ & $0.15$ & yes \\
+norm-preserving, $m = 8$ & $+0.61$ & $0.34$ & no \\
+norm-preserving, $m = 12$ & $+0.78$ & $0.46$ & no \\
+prompt only, $m = 8$ & $+0.09$ & $0.16$ & yes \\
+prompt only, $m = 16$ & $+0.34$ & $0.33$ & no \\
+generation only, $m = 4$ & $+0.18$ & $0.13$ & yes \\
+\textbf{generation only, $m = 8$} & $\mathbf{+0.54}$ $[0.46, 0.62]$ & $0.17$ & \textbf{yes} \\
+split L6 + L10, $m = 8$ & $+0.29$ & $0.20$ & no \\
+\bottomrule
+\end{tabular}
+\caption{Gentle future steering (steered minus matched random, item
+bootstrap). All 13 steered conditions beat their random control.}
+\label{tab:gentle}
+\end{table}
+
+\begin{itemize}[leftmargin=*]
+  \item \textbf{Push what is written, not what is read (by the probe).}
+        Steering only the generated tokens at $m = 8$ keeps the text
+        clean and reaches three quarters of the full push's probe shift;
+        the blind judges below show this does not become future meaning. Steering only the prompt
+        rewrites the model's reading of the passage ($+0.93$ on item
+        tokens) yet barely moves what follows ($+0.09$).
+  \item \textbf{Length is not the problem.} Keeping each hidden state's
+        norm fixed (a small rotation toward the future direction) gives
+        the same repetition as the plain push at $m = 8$, and is worst at
+        $m = 12$. Random directions under the same rule also degrade.
+        The damage comes from perturbing the L10 residual at all, not
+        from growing it.
+  \item The pre-registered prediction (norm-preserving $m = 8$ as best
+        clean condition) failed; the record keeps it.
+\end{itemize}
+\paragraph{Blind meaning judgment of the gentle run.} Two blind judges
+(Codex sessions; 680 rows; told that the 40-token cutoff is not
+degeneration) agree on all 50 shared rows. Their degeneration rate on
+unsteered text is 30\%, matching the first judgment, so the label is usable again.
+\begin{itemize}[leftmargin=*]
+  \item \textbf{Past replicates on new items:} norm-preserving \HIST{}
+        $m = 8$ turns 95\% of texts toward the past versus 2.5\% for
+        random ($[0.83, 1.00]$).
+  \item \textbf{No clean future condition reaches meaning.} Generation
+        only $m = 8$, the best by the internal probe ($+0.54$), turns
+        7.5\% of texts future versus 2.5\% random ($[0.00, 0.13]$). The
+        other clean conditions are at chance. Only the unclean full push
+        ($m = 8$) clears random: 17.5\% versus 0\% ($[0.08, 0.30]$), at 70\%
+        degeneration.
+\end{itemize}
+So the probe reading on generated tokens moves toward \PRED{} without
+the words acquiring future meaning. The probe direction captures
+something the model computes about time, but at these strengths it is
+not the lever that makes the model \emph{say} the future.

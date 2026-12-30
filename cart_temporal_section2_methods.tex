@@ -1,0 +1,126 @@
+% ============================================================
+% Section 2: Methods
+% ============================================================
+
+\section{Methods}
+\label{sec:methods}
+
+Every result rests on a frozen, hashed anchor set whose labels were
+checked blind by two reviewers: one human (the author) and one AI
+reviewer. The experiments were run by AI coding agents under the
+author's direction. A coordinating agent verified each headline number
+against the files on disk before it was accepted, and separate AI
+agents acted as drafters, statistics reviewer and blind judges. No agent
+that judged text had access to the condition key.
+The model is Mistral-7B loaded in 4-bit nf4 \citep{dettmers2023qlora}.
+
+\subsection{Anchor set}
+\label{sec:anchors}
+
+\begin{enumerate}[leftmargin=*]
+  \item \textbf{Plan first.} A script fixed 120 plan rows per drafter
+        (class $\times$ cue $\times$ tier $\times$ topic $\times$ format
+        $\times$ length band) before any sentence was written.
+  \item \textbf{Two drafters.} Drafter A (a Claude Code agent) and Drafter B
+        (a Codex agent) each wrote 120 items, 240 in all: 80 per class, half
+        explicit and half implicit, in typical, boundary and
+        cross-domain tiers.
+  \item \textbf{Rules.} No absolute years within five years of $\tref$.
+        Most label words (``currently'', ``historically'') are removed;
+        a few are kept on purpose so the explicit half stays a control.
+  \item \textbf{Validator gate.} An automatic validator checked balance,
+        length, duplicates, cue drift and shortcut classifiers. v1.2.1
+        gave 223 accepted / 17 flagged / 0 failed; the statistics reviewer's certified
+        thresholds give 229 / 11 / 0, reproduced exactly by validator
+        v1.3.
+  \item \textbf{Blind review.} The author (human) and an AI reviewer labeled shuffled,
+        label-free sheets. Round~1 (120 items): The AI reviewer
+        $\kappa = 0.925$, the author $\kappa = 0.787$ \citep{cohen1960kappa}.
+        Most misses were future items written in the present tense.
+        This led to a dimension-sheet amendment (the class is what the
+        main clause asserts; an implicit future needs a one-off anchor).
+        46 rows were rewritten and re-labeled blind: The AI reviewer 46/46, the author
+        38/46. Final-form $\kappa$: The author 0.833, the AI reviewer 1.0.
+  \item \textbf{Freeze v1} (2026-11-19, sha \texttt{08f4b91e\ldots}),
+        certified by the statistics reviewer. Ambiguous items (equal-weight two-event
+        sentences, kept on purpose) stay out of training and the
+        headline. Hard items stay in, with a sensitivity line.
+  \item \textbf{Audit and v1.1} (2026-11-20). A blind check of the
+        model's 15 hardest items scored the AI reviewer 12/15 and the author 10/15.
+        The AI reviewer audited the 102 items never sampled before and agreed
+        with the key on 98. The statistics reviewer certified two relabels (B-0038
+        $\to$ \HIST, B-0061 $\to$ \CUR) and four new ambiguous tags
+        under one pre-written rule, giving v1.1 (sha
+        \texttt{c8d021b7\ldots}): 232 headline items, 8 ambiguous,
+        8 hard. v1 is never edited, and both are reported.
+\end{enumerate}
+
+\subsection{Probe (CCP-v1.1)}
+\label{sec:probe}
+
+\begin{itemize}[leftmargin=*]
+  \item \textbf{Input.} Every input starts with the fixed preamble
+        ``Today's date is January 1, 2026.'' A no-preamble condition is
+        also run. Hidden states are mean-pooled over the item's tokens,
+        excluding BOS (position~0, an attention sink
+        \citep{xiao2023sinks} with about $40\times$ the norm of other
+        tokens).
+  \item \textbf{Probe.} M2 = StandardScaler + L2 logistic regression,
+        repeated stratified 5-fold $\times$ 10, with calibrated CIs
+        (inflation 1.5). The reference layer is fixed at L10 in advance;
+        the peak band is descriptive.
+  \item \textbf{Controls.} A bag-of-words (BoW) baseline on the same
+        folds; an explicit $\to$ implicit transfer test; and G6
+        cross-drafter transfer (train on one drafter, test on the
+        other, at equal $n$).
+  \item \textbf{G6 rule.} FAIL only on evidence of drafter style
+        (point gap $> 0.10$ with CI above 0); PASS when the CI upper
+        bound is $\le 0.10$; otherwise INCONCLUSIVE. Only FAIL gates.
+\end{itemize}
+
+\subsection{Neuron arm}
+\label{sec:neuron_methods}
+
+We follow an automated neuron-description and detection protocol in the
+style of recent auto-interpretability work, with our own pipeline: the
+coordinating agent writes a plain-language description of what a neuron
+responds to, and a separate blind judge then uses that description to
+pick which of two held-out passages the neuron fires on.
+
+\begin{itemize}[leftmargin=*]
+  \item \textbf{N1.} Probe on all MLP activations, only the top-$k$
+        strongest, or everything except the top-$k$
+        ($k = 1, 8, 25\%$).
+  \item \textbf{N2.} A class-selective pole scan over blocks 3--12
+        (286{,}720 poles) on the implicit half. Selectivity is the
+        one-vs-rest AUROC. A pole survives only if both a global max-$T$
+        FWER \citep{westfall1993resampling} and a within-topic
+        permutation max-$T$ FWER are below 0.05. A pole is a
+        \emph{cue detector} if $\ge 50\%$ of its top tokens sit on
+        lexicon words or ``will''.
+  \item \textbf{N3.} Describe and test the 15 best poles. The
+        coordinating agent wrote descriptions from top-activating anchors and
+        public web sentences (C4). A blind judge (Codex) did the
+        two-passage detection test on 300 held-out pairs: given a
+        description and two passages, pick the one the pole fires on.
+\end{itemize}
+
+\subsection{Steering}
+\label{sec:steer_methods}
+
+\begin{itemize}[leftmargin=*]
+  \item \textbf{Single neurons.} Add $\alpha \cdot w_{\mathrm{down}}$ for
+        one pole at all positions, $\alpha = 1$--$8\times$ its natural
+        activation. Steering items: 20 \CUR{} items (10 explicit, 10
+        implicit), with two random units per pole as controls.
+  \item \textbf{Populations.} The top 20, top 50, or all of a class's
+        poles together; the class-mean-difference direction added in
+        the residual stream at L6 or L10 (scale $m$); or the top 50
+        poles clamped to their class 90th percentile. Each condition has
+        a matched random control of the same size, blocks and norm. The
+        scale was chosen on 5 dev items with a fluency guard (perplexity
+        plus distinct-word ratio).
+  \item \textbf{Readouts.} An out-of-sample M2 probe at L16 on the
+        steered states; a lexical proxy; and blind judging of
+        continuations against a held-apart key.
+\end{itemize}

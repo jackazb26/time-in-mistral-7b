@@ -1,0 +1,58 @@
+% ============================================================
+% Section 1: Introduction
+% ============================================================
+
+\section{Introduction}
+\label{sec:intro}
+
+This paper reports what the first phase of a project to map a language
+model's internal representations found about time in Mistral-7B
+\citep{jiang2023mistral}. Temporal register is the first of several
+planned dimensions; the next are epistemic certainty and directive
+strength.
+
+Prior work shows that language models carry linear representations of
+space and time \citep{gurnee2023space}, that single neurons can be
+described in natural language and the descriptions scored
+\citep{bills2023explain}, and that adding directions to the residual
+stream can steer behaviour \citep{turner2023actadd,zou2023repe}. We
+ask the temporal version of these questions on one model, with a
+hand-built, blind-reviewed and frozen key:
+
+\begin{enumerate}[label=\textbf{Q\arabic*.}]
+  \item \textbf{Read.} Can a linear probe recover the event time of a
+        sentence from hidden states, beyond surface words?
+  \item \textbf{Locate.} At which layers, and in which units, does the
+        signal live?
+  \item \textbf{Describe.} Can the units be described in words a blind
+        judge can use?
+  \item \textbf{Steer.} Does intervening on those units change the
+        model's time frame?
+  \item \textbf{Rotation.} Does the model natively encode a stated date
+        as a norm-preserving rotation that grows with temporal distance?
+\end{enumerate}
+
+\paragraph{Terms.}
+\begin{definition}[Event time]
+The time of the main clause's event, judged against a fixed reference
+date $\tref = $ 2026-01-01. The classes are \HIST{} (past), \CUR{}
+(present) and \PRED{} (future).
+\end{definition}
+
+\begin{definition}[Cue]
+\emph{Explicit} items carry a time cue word; \emph{implicit} items carry
+none. The implicit half is the real test; the explicit half is the easy
+control.
+\end{definition}
+
+\begin{definition}[Pole]
+One sign (positive or negative) of one SwiGLU MLP hidden unit, read at
+the input of \texttt{down\_proj}. Mistral-7B has 14{,}336 units per
+layer, so 28{,}672 poles per layer.
+\end{definition}
+
+\paragraph{Why January 1, 2026.}
+A fixed $\tref$ makes every label decidable and every run comparable.
+It is stated to the model in a preamble (Section~\ref{sec:probe}). The
+model's own sense of ``now'' (training cutoff about 2023) disagrees
+with $\tref$, so anchors avoid absolute years within five years of it.

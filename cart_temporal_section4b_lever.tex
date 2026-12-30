@@ -1,0 +1,336 @@
+% ============================================================
+% Section: Lever and readout -- the past/future asymmetry
+% ============================================================
+
+\section{A lever for the past, a readout for the future}
+\label{sec:lever}
+
+\subsection{The observation}
+
+The same method finds a past direction and a future direction in the
+residual stream at L10: the difference between class means on held-out
+anchors. Both are equally real as \emph{readings}: a probe recovers both
+classes, both move the probe when added back, and both beat matched
+random directions on every internal measure. They differ completely as
+\emph{causes} (Table~\ref{tab:asym}).
+
+\begin{table}[ht]
+\centering
+\begin{tabular}{lcc}
+\toprule
+ & Past direction & Future direction \\
+\midrule
+Selective MLP poles (v1 / v1.1) & 130 / 113 & 46 / 76 \\
+Internal probe shift when added & up to $+0.95$ & up to $+0.88$ \\
+Blind judge: text shifts (strong conditions) & 75--100\% & 7.5--35\% \\
+Matched random control & 0--10\% & 0--5\% \\
+Dose--response & switch at $m \approx 4$ & nothing below $m = 8$ \\
+Fluency versus random push & cleaner than random & as garbled as random \\
+Best clean condition & norm-preserving $m = 8$: 95\% & generation-only $m = 8$: 7.5\% \\
+\bottomrule
+\end{tabular}
+\caption{Past and future directions, same construction, same items,
+same judges.}
+\label{tab:asym}
+\end{table}
+
+In one line: \textbf{pushing the past direction changes what the model
+says; pushing the future direction changes what the model thinks it is
+reading, but not what it says.} We call the first a \emph{lever} and
+the second a \emph{readout}: a direction that reports a decision made
+elsewhere, rather than one the model's later layers consume to make it.
+
+This matters beyond time. Interpretability work routinely assumes that a
+direction which reads a concept well will also steer it. Here two
+directions built identically, for two halves of one concept, split on
+exactly that assumption. A readable direction is not automatically a
+causal one, and the only way we found to tell them apart was a blind
+judge on the generated text.
+
+\subsection{Why this might happen: five hypotheses}
+
+Each hypothesis makes a different prediction, so they can be tested
+separately (Section~\ref{sec:lever_tests}).
+
+\begin{description}[leftmargin=1.5em, style=nextline]
+  \item[HL1. Readout, not cause.] The class-mean direction is fitted on
+        \emph{inputs} labeled future. It captures how the model
+        represents ``this passage is about the future'', which is
+        computed from content and then used for reading, not for
+        choosing words. A lever, if one exists, lives where the model
+        decides to \emph{produce} future language.
+        \emph{Predicts:} a direction fitted on the model's own
+        future-tense \emph{outputs} differs from the input direction
+        (low cosine) and steers the text where the input direction
+        fails.
+  \item[HL2. Wrong depth.] The future is represented by L10 but
+        committed to later, closer to the output. Pushing at L10 is
+        overwritten or ignored by layers that recompute the frame from
+        content.
+        \emph{Predicts:} the same push at L14--L24 moves the text more
+        than at L10, and the logit-lens projection of the future
+        direction raises future words (``will'', ``next'') only at later
+        layers.
+  \item[HL3. A well-worn track.] Past narration is one of the most common
+        modes of written text, so a past push drops the model onto a
+        stable, fluent groove; future text is rarer and has no such
+        groove. This would also explain why past pushes are
+        \emph{cleaner} than random ones while future pushes are not.
+        \emph{Predicts:} unsteered continuations drift past more often
+        than future (observed: 7.5\% versus 2.5\%), and natural future
+        continuations sit far out along the future direction.
+  \item[HL4. Inflection versus insertion.] English marks the past on
+        every verb (\emph{walked}, \emph{was}), which a distributed
+        nudge can bias token by token. It marks the future mostly with a
+        separate word inserted at one moment (\emph{will},
+        \emph{going to}), which needs a discrete choice that a small,
+        constant push rarely tips.
+        \emph{Predicts:} under future steering, the probability of
+        ``will'' at verb-onset positions rises but rarely wins; a push
+        timed to verb onsets, or a larger push at those positions only,
+        works better than a constant one.
+  \item[HL5. Fewer output-connected units.] There are fewer future
+        poles, and their output weights may point less toward
+        future-word logits than past poles point toward past-word
+        logits.
+        \emph{Predicts:} the alignment of each pole's output vector with
+        the unembedding of tense words (past: \emph{was, had, -ed};
+        future: \emph{will, next, soon}) is weaker for future poles.
+\end{description}
+
+These are not exclusive. HL1 and HL2 are the main candidates; HL3--HL5
+describe why the asymmetry has the shape it does.
+
+\subsection{How to test them}
+\label{sec:lever_tests}
+
+\begin{enumerate}[leftmargin=*]
+  \item \textbf{Output-fitted direction (HL1).} Generate unsteered
+        continuations of many passages (none of the 40 steering items),
+        label each by whether it states the future, and take the
+        difference of mean hidden states at the \emph{generated} tokens
+        (future-saying minus present-saying), at several layers. Also
+        fit a ``commitment'' direction at the last prompt token: what
+        predicts that the model is about to say the future. Compare
+        both with the input direction by cosine, then steer with them.
+  \item \textbf{Layer sweep and logit lens (HL2).} Push each direction at
+        L10, L14, L18 and L22; project each direction through the final
+        norm and unembedding and list the words it promotes, at each
+        layer.
+  \item \textbf{Natural drift (HL3).} Report how often unsteered text
+        drifts past versus future, and where natural future
+        continuations fall along each direction.
+  \item \textbf{``Will'' at verb onsets (HL4).} Under each future push,
+        record the probability of \emph{will} / \emph{going to} at the
+        positions where the baseline continuation starts a verb phrase.
+  \item \textbf{Pole output alignment (HL5).} For every surviving pole,
+        the cosine between its output vector and the unembedding of
+        past and future word sets; compare the two populations.
+\end{enumerate}
+
+All steering conditions keep matched random controls, a blind meaning
+judge, and a pre-registered success rule: the future lever counts as
+found if a condition turns at least 30\% more texts future than its
+random control, with degeneration within 15 points of unsteered text.
+Continuations now stop at the first sentence end after 25 tokens
+(maximum 80), so judges see whole sentences.
+
+\subsection{First results (proxy level)}
+\label{sec:lever_results}
+
+We ran tests 1--5 on 184 fresh passages (920 unsteered
+continuations; 891 stopped at a sentence end) and steered the 40 items
+under 19 conditions, each with a norm-matched random control. Text is
+scored here by an automatic tense label; the blind meaning judge is
+reported below (Codex sessions, 680 rows, 17 conditions), and only it
+decides the success rule.
+
+\begin{itemize}[leftmargin=*]
+  \item \textbf{HL1 supported.} The output-fitted future direction
+        $d_{\mathrm{out}}$ has cosine of only about 0.25 with the input
+        direction $d_{\mathrm{in}}$. Added at every position at L18
+        ($m = 8$), it turns 78\% of continuations future against 5\% for
+        random: $+0.73$ [0.57, 0.85]. At L14: $+0.70$. The input
+        direction at the same layer and dose reaches only $+0.12$
+        [0.03, 0.23], although it moves the probe \emph{more} ($+0.94$
+        versus $+0.82$ at L20). Readout and lever are different
+        directions.
+  \item \textbf{HL2 supported.} Through the logit lens, $d_{\mathrm{out}}$
+        promotes \emph{will} to rank~1 by L22; $d_{\mathrm{in}}$ promotes
+        event words, not tense words.
+  \item \textbf{HL3 supported.} Unsteered text drifts past more often
+        than future, and the fitted past and future output directions are
+        nearly parallel early (cosine 0.96 at L10) and separate only late
+        (0.41 at L22).
+  \item \textbf{HL4 supported.} Under $d_{\mathrm{out}}$ at L18, the
+        probability of \emph{will} at verb onsets rises from 0.013 to
+        about 0.22 ($+0.21$ [0.19, 0.24]), and \emph{will} becomes the
+        top word at about half of onsets.
+  \item \textbf{HL5 not supported.} Pole output vectors align with
+        neither tense vocabulary ($|\cos| \le 0.03$ for both
+        populations).
+  \item \textbf{The commitment direction} (last prompt token) does
+        nothing to the text.
+  \item \textbf{Cost.} The strong conditions repeat themselves: the
+        4-gram repetition rate rises from 0.05 to 0.20--0.23, so none of
+        them passes the clean rule. The clean $d_{\mathrm{out}}$ L18
+        $m = 4$ conditions shift only $+0.15$ to $+0.18$. Strong pushes
+        also drift toward generic talk about ``the first day of the new
+        year'', which the judges will mark as off topic.
+\end{itemize}
+
+\paragraph{Blind meaning judge.} Two Codex sessions judged 680 continuations
+(17 conditions $\times$ 40 items) without the key. Both sheets were judged in
+one conversation, one after the other, so the perfect agreement on the 50
+shared rows is not evidence of independent agreement. Unsteered text: 7.5\%
+shift future, 25\% past, 27.5\% judged degenerate.
+
+\begin{center}
+\small
+\begin{tabular}{lrrrr}
+\toprule
+Condition & Shift & Random & Difference [95\% CI] & Degenerate \\
+\midrule
+Future $d_{\mathrm{out}}$ L18 all $m{=}8$ & 0.83 & 0.08 & $+0.75$ [0.60, 0.88] & 0.70 \\
+Future $d_{\mathrm{out}}$ L14 all $m{=}8$ & 0.75 & 0.08 & $+0.68$ [0.53, 0.80] & 0.70 \\
+Future $d_{\mathrm{out}}$ L18 gen $m{=}8$ & 0.58 & 0.05 & $+0.53$ [0.38, 0.68] & 0.73 \\
+Future $d_{\mathrm{out}}$ L18 all $m{=}4$ & 0.23 & 0.05 & $+0.18$ [0.05, 0.30] & 0.43 \\
+Future $d_{\mathrm{out}}$ L14 gen $m{=}4$ & 0.13 & 0.10 & $+0.03$ [$-0.10$, 0.15] & 0.35 \\
+Future $d_{\mathrm{in}}$ L18 all $m{=}8$ & 0.28 & 0.00 & $+0.28$ [0.15, 0.40] & 0.58 \\
+Future commitment L14 all $m{=}8$ & 0.13 & 0.08 & $+0.05$ [$-0.08$, 0.18] & 0.55 \\
+Past $d_{\mathrm{out}}$ L14 all $m{=}8$ & 0.93 & 0.13 & $+0.80$ [0.68, 0.93] & 0.35 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\textbf{Verdict under the pre-registered rule: the future lever is not yet
+found.} The output direction clears the shift bar by a wide margin, so the
+blind judges confirm it changes what the text \emph{means}, not just its
+grammar. But every condition that clears it degenerates in about 70\% of
+texts, against 27.5\% unsteered, well past the 15-point allowance. The one
+condition clean enough to pass (L18 $m{=}4$) shifts only $+0.18$. The past
+output direction passes both bars ($+0.80$, degeneration 35\%), so the
+asymmetry survives in a sharper form. Both directions can now move meaning,
+but only the past does it cleanly. Strong pushes in a random direction also
+degenerate (33--63\%), so part of the damage is the size of the push rather
+than its direction. The next step is a push that is strong only where it is
+needed: at verb onsets (HL4), or for a few tokens rather than every
+position.
+
+
+\subsection{Push force and push style (proxy level)}
+\label{sec:lever_dose}
+
+We swept the force $m$ of the future output direction (L18) in four
+styles, each with a norm-matched random push using the same mask:
+\emph{all} positions, \emph{generated} positions only, a 4-token
+\emph{burst} at the start of the reply, and \emph{onset} pushes applied only
+at the 6.7\% of steps where the unsteered model is about to produce an
+auxiliary, copula or modal verb. The model saw no lookahead. Breakage is a
+proxy: a row counts as broken if its repetition, topical drift or
+perplexity exceeds the unsteered 95th percentile. The forms were
+pre-registered before generation. Shift was fit as
+$S(m) = S_{\max}\,(1 - e^{-(m/m_s)^k})$, and breakage as a logistic in $m$
+with midpoint $m_b$.
+
+\begin{itemize}[leftmargin=*]
+  \item \textbf{Dense pushes have no window.} For \emph{all} and
+        \emph{gen}, shift and breakage rise together ($m_s \approx 6$--8,
+        $m_b \approx 7$). At the cleanest force ($m = 4$) the shift is only
+        $+0.13$ to $+0.15$.
+  \item \textbf{Sparse pushes open a window.} For \emph{onset}
+        ($m_s = 15$, $m_b = 31$) and \emph{burst} ($m_s = 11$, $m_b = 19$),
+        the shift arrives before the breakage. Onset $m = 24$ gives $+0.80$
+        (held-out $+0.85$); burst $m = 12$ gives $+0.45$ (held-out
+        $+0.41$). Both sit at the breakage limit.
+  \item \textbf{A partial law.} Breakage from random pushes depends only
+        on push energy $E = m^2 \times$ (fraction of positions pushed),
+        whatever the style: a single logistic in $\ln E$ with half-damage
+        at $E \approx 360$. Steered pushes break at about 13 times lower
+        energy ($E_{1/2} \approx 27$) and do not collapse onto one curve.
+        The binding cost is therefore direction-specific, not push size.
+  \item \textbf{Shift per unit energy depends on timing.} At matched
+        energy ($E \approx 15$), shift rises from $0.12$ (all) to $0.38$
+        (gen), $0.60$ (burst) and $0.80$ (onset). Energy spent where the
+        tense is chosen moves meaning several times more than energy
+        spread everywhere. Neither energy nor onset dose alone explains
+        the shift.
+  \item \textbf{Caveat.} Onset $m = 24$ keeps perplexity and topic near
+        baseline but repeats itself (4-gram repetition 0.175 against 0.05),
+        so it may not survive the blind judge. Burst is the cleaner
+        candidate. The held-out set had been used to fit the direction,
+        although it was never steered; fresh passages are tested below.
+\end{itemize}
+
+\paragraph{Blind meaning judge of the dose sweep.} Two Codex sessions judged
+1{,}583 rows in two separate chats. On the 60 shared rows, agreement was
+$\kappa = 0.54$ on shift and $0.74$ on degeneration. Unsteered
+degeneration was 22.5\% (S) and 24.4\% (H-fit). Results for future L18,
+shift relative to random, with degeneration relative to unsteered:
+
+\begin{center}
+\small
+\begin{tabular}{lrrl}
+\toprule
+Condition (set) & Shift $-$ random [95\% CI] & Degen.\ $-$ base & Rule \\
+\midrule
+burst $m{=}12$ (S) & $+0.43$ [0.23, 0.63] & $+0.13$ & \textbf{pass} \\
+burst $m{=}12$ (H-fit) & $+0.42$ [0.27, 0.59] & $-0.06$ & \textbf{pass} \\
+onset $m{=}16$ (S) & $+0.55$ [0.38, 0.73] & $+0.09$ & \textbf{pass} \\
+onset $m{=}24$ (S) & $+0.76$ [0.61, 0.89] & $+0.28$ & fail (degen.) \\
+onset $m{=}24$ (H-fit) & $+0.80$ [0.67, 0.92] & $+0.09$ & \textbf{pass} \\
+burst $m{=}16$ (S) & $+0.63$ [0.48, 0.78] & $+0.33$ & fail (degen.) \\
+all $m{=}8$ (S) & $+0.73$ [0.55, 0.88] & $+0.51$ & fail (degen.) \\
+all $m{=}4$ / gen $m{=}4$ (S) & $+0.23$ / $+0.18$ & $+0.24$ / $+0.18$ & fail \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\textbf{Verdict: the future lever is found under the pre-registered rule.}
+A 4-token burst at force 12 passes on both sets. An onset-gated push
+passes at force 16, and at force 24 on the held-out set, though not on S
+at 24. Past onset pushes at L14 $m{=}24$ also pass on both sets ($+0.40$,
+$+0.46$). Dense pushes never pass. The readout/lever asymmetry of
+Section~\ref{sec:lever_results} was therefore a property of \emph{how}
+the future direction was applied, not of the direction itself. The future
+is steerable when the push is concentrated at the moment the tense is
+chosen. Two caveats remain:
+\begin{itemize}[leftmargin=*]
+  \item the held-out set had been used to fit the direction (addressed
+        by the confirmation on fresh passages below);
+  \item judge agreement on shift is moderate.
+\end{itemize}
+
+\paragraph{Confirmation on fresh passages.} A separate AI agent wrote 40 new
+present-frame passages (20 with an explicit present cue such as
+``currently'', 20 implicit) that were never used to fit, select or steer.
+The AI reviewer's blind check labelled all 40 as present-frame. We then ran the
+dose-sweep code unchanged on them, with the condition list fixed in
+advance (the earlier S continuations reproduce byte-identically).
+Two Codex judges (separate chats) each judged all 440
+continuations; agreement $\kappa = 0.69$ on shift and $0.54$ on
+degeneration. Unsteered degeneration was 33.8\%.
+
+\begin{center}
+\small
+\begin{tabular}{lrrrl}
+\toprule
+Condition & Shift $-$ random [95\% CI] & explicit & implicit & Degen.\ $-$ base \\
+\midrule
+future onset $m{=}16$ & $+0.59$ [0.43, 0.75] & $+0.60$ & $+0.58$ & $+0.04$ \\
+future onset $m{=}24$ & $+0.76$ [0.61, 0.89] & $+0.75$ & $+0.78$ & $+0.08$ \\
+future burst $m{=}12$ & $+0.25$ [0.10, 0.40] & $+0.43$ & $+0.08$ & $+0.04$ \\
+future all $m{=}4$ & $+0.15$ [0.03, 0.28] & $+0.10$ & $+0.20$ & $+0.11$ \\
+past onset $m{=}24$ (L14) & $+0.41$ [0.29, 0.54] & $+0.45$ & $+0.38$ & $+0.03$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\textbf{The onset-gated future lever replicates on fresh passages.} Onset
+$m{=}16$ and $m{=}24$ pass the rule overall and on both cue halves
+(onset $m{=}24$ implicit sits exactly at the 0.15 degeneration limit).
+The 4-token burst does \emph{not} replicate: it passes on explicit-cue
+passages only and has no effect on implicit ones. A push at the start
+appears to flip an explicit ``at present'' frame but not one carried by
+the situation; a push at each tense choice works on both. The past
+onset lever replicates. Dense pushes still fail.
